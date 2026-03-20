@@ -2,11 +2,9 @@ from fastapi import FastAPI, HTTPException, status, Query, Path
 from schemas import Doctor, DoctorResponse, AppointmentRequest, AppointmentResponse
 from responses import responses
 from utilities import find_doctor, calculate_fees
+from data import doctors, appointments
 
 app = FastAPI()
-
-doctors: list[DoctorResponse] = []
-appointments: list[AppointmentResponse] = []
 
 
 @app.get("/", status_code=status.HTTP_200_OK)
@@ -45,24 +43,24 @@ def get_doctors_summary():
     specialization_count = {}
 
     for doctor in doctors:
-        if doctor.is_available:
+        if doctor["is_available"]:
             available_count += 1
 
-        if doctor.experience_years > most_exp.experience_years:
+        if doctor["experience_years"] > most_exp["experience_years"]:
             most_exp = doctor
 
-        if doctor.fee < low_const_fee.fee:
+        if doctor["fee"] < low_const_fee["fee"]:
             low_const_fee = doctor
 
-        specialization_count[doctor.specialization] = 1 + specialization_count.get(
-            doctor.specialization, 0
+        specialization_count[doctor["specialization"]] = 1 + specialization_count.get(
+            doctor["specialization"], 0
         )
 
     return {
         "total_doctors": len(doctors),
         "available_count": available_count,
-        "most_experienced": f"Dr. {most_exp.name}",
-        "cheapest_consultation_fee": f"Rs. {low_const_fee.fee}",
+        "most_experienced": most_exp["name"],
+        "cheapest_consultation_fee": f"Rs. {low_const_fee["fee"]}",
         "specialization_count": specialization_count,
     }
 
@@ -95,7 +93,10 @@ def add_doctor(doctor: Doctor):
             status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid data"
         )
 
-    doctors.append(doctor)
+    doctor_data = doctor.model_dump()
+    doctor_data["id"] = len(doctors) + 1
+
+    doctors.append(doctor_data)
 
     return doctor
 
@@ -128,7 +129,7 @@ def add_appointment(appointment: AppointmentRequest):
             detail="Prescribed doctor is not found you can try opting other doctors",
         )
 
-    if not doctor.is_available:
+    if not doctor["is_available"]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Prescribed doctor is not available you can try opting other doctors",
@@ -144,12 +145,12 @@ def add_appointment(appointment: AppointmentRequest):
             detail="Entered Appointment type must be either of these ['video', 'in-person', 'emergency']",
         )
 
-    fees = calculate_fees(doctor.fee, appointment.appointment_type.strip())
+    fees = calculate_fees(doctor["fee"], appointment.appointment_type.strip())
 
     appointment_data = {
         "appointment_id": len(appointments) + 1,
         "patient_name": appointment.patient_name,
-        "doctor_name": doctor.name,
+        "doctor_name": doctor["name"],
         "date": appointment.date,
         "type": appointment.appointment_type.strip(),
         "fees": fees,
@@ -157,3 +158,8 @@ def add_appointment(appointment: AppointmentRequest):
     }
 
     appointments.append(appointment_data)
+
+    return {
+        "message": "Your appointment has been scheduled",
+        "appointment": appointment_data,
+    }
