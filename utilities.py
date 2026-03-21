@@ -1,15 +1,15 @@
 from schemas import DoctorResponse
 
 
-def find_doctor(doctors: list[DoctorResponse], doctor_id: int):
+def find_doctor(doctors: list[DoctorResponse], doctor_id: int) -> dict:
     for doctor in doctors:
         if doctor["id"] == doctor_id:
             return doctor
 
-    return None
+    return {}
 
 
-def calculate_fees(base_fee: int, appointment_type: str):
+def calculate_fees(base_fee: int, appointment_type: str) -> float:
     if appointment_type.lower() == "video":
         return base_fee + (base_fee * 0.8)
 
@@ -18,3 +18,41 @@ def calculate_fees(base_fee: int, appointment_type: str):
 
     if appointment_type.lower() == "emergency":
         return base_fee + (base_fee * 1.5)
+
+
+def filter_doctors_logic(
+    doctors: list[DoctorResponse], **kwargs
+) -> list[DoctorResponse]:
+    filtered_doctors = doctors
+
+    if kwargs["specialization"]:
+        filtered_doctors = list(
+            filter(
+                lambda doc: doc["specialization"].lower()
+                == kwargs["specialization"].lower(),
+                filtered_doctors,
+            )
+        )
+
+    if kwargs["max_fee"]:
+        filtered_doctors = list(
+            filter(lambda doc: doc["fee"] <= kwargs["max_fee"], filtered_doctors)
+        )
+
+    if kwargs["min_experience"]:
+        filtered_doctors = list(
+            filter(
+                lambda doc: doc["experience_years"] >= kwargs["min_experience"],
+                filtered_doctors,
+            )
+        )
+
+    if kwargs["is_available"] is not None:
+        filtered_doctors = list(
+            filter(
+                lambda doc: doc["is_available"] == kwargs["is_available"],
+                filtered_doctors,
+            )
+        )
+
+    return filtered_doctors
