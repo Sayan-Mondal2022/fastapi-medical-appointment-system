@@ -260,3 +260,106 @@ def add_appointment(appointment: AppointmentRequest):
         "message": "Your appointment has been scheduled",
         "appointment": appointment_data,
     }
+
+
+@app.get("/appointment/active", status_code=status.HTTP_200_OK, responses=responses)
+def get_active_appointments():
+    active_appointments: list[AppointmentResponse] = []
+
+    for appointment in appointments:
+        if appointment["status"].lower() in {"scheduled", "confirmed"}:
+            active_appointments.append(appointment)
+
+    return active_appointments
+
+
+@app.post(
+    "/appointments/{appointment_id}/complete",
+    status_code=status.HTTP_200_OK,
+    responses=responses,
+)
+def complete_appointment(
+    appointment_id: int = Path(description="Enter the Appointment Id", ge=1)
+):
+    # Get the Appointment:
+    for appointment in appointments:
+        if appointment["appointment_id"] == appointment_id:
+            if appointment["status"].lower() in {"scheduled", "confirmed"}:
+                appointment["status"] = "completed"
+
+                return {
+                    "message": f"appointment status has been changed to completed for id-{appointment_id}"
+                }
+
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="The appointment is either already completed or cancelled",
+            )
+
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"Appointment with id-{appointment_id} is not found",
+    )
+
+
+@app.post(
+    "/appointments/{appointment_id}/confirm",
+    status_code=status.HTTP_200_OK,
+    responses=responses,
+)
+def confirm_appointment(
+    appointment_id: int = Path(description="Enter the Appointment Id", ge=1)
+):
+    # Get the Appointment:
+    for appointment in appointments:
+        if appointment["appointment_id"] == appointment_id:
+            if appointment["status"].lower() in {"scheduled"}:
+                appointment["status"] = "confirmed"
+
+                return {
+                    "message": f"appointment status has been changed to confirmed for id-{appointment_id}"
+                }
+
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="The appointment must be scheduled inorder to confirm it.",
+            )
+
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"Appointment with id-{appointment_id} is not found",
+    )
+
+
+@app.post(
+    "/appointments/{appointment_id}/cancel",
+    status_code=status.HTTP_200_OK,
+    responses=responses,
+)
+def cancel_appointment(
+    appointment_id: int = Path(description="Enter the Appointment Id", ge=1)
+):
+    # Get the Appointment:
+    for appointment in appointments:
+        if appointment["appointment_id"] == appointment_id:
+            if appointment["status"].lower() in {"scheduled", "confirmed"}:
+                appointment["status"] = "cancelled"
+
+                if not check_appointments(appointment["doctor_id"], appointments):
+                    doc = find_doctor(doctors, appointment["doctor_id"])
+                    if doc:
+                        doc["is_available"] = True
+
+                return {
+                    "message": f"appointment status has been changed to cancelled for id-{appointment_id}"
+                }
+
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="The appointment must scheduled or confirmed inorder to cancel it",
+            )
+
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"Appointment with id-{appointment_id} is not found",
+    )
