@@ -1,5 +1,15 @@
 from fastapi import FastAPI, HTTPException, status, Query, Path
-from schemas import Doctor, DoctorResponse, AppointmentRequest, AppointmentResponse
+from schemas import (
+    Doctor,
+    DoctorResponse,
+    DoctorSummaryResponse,
+    DoctorSearchResponse,
+    Appointment,
+    AppointmentRequest,
+    AppointmentResponse,
+    AppointmentGetResponse,
+    AppointmentPostResponse,
+)
 from responses import responses
 from utilities import (
     find_doctor,
@@ -36,7 +46,12 @@ def show_doctors():
     return doctors
 
 
-@app.get("/doctors/summary", status_code=status.HTTP_200_OK, responses=responses)
+@app.get(
+    "/doctors/summary",
+    status_code=status.HTTP_200_OK,
+    responses=responses,
+    response_model=DoctorSummaryResponse,
+)
 def get_doctors_summary():
     if not doctors:
         raise HTTPException(
@@ -71,7 +86,12 @@ def get_doctors_summary():
     }
 
 
-@app.get("/doctors/filter", status_code=status.HTTP_200_OK, responses=responses)
+@app.get(
+    "/doctors/filter",
+    response_model=DoctorSearchResponse,
+    status_code=status.HTTP_200_OK,
+    responses=responses,
+)
 def get_doctors_by_filter(
     specialization: (
         Literal["Cardiologist", "Dermatologist", "Pediatrician", "General"] | None
@@ -95,10 +115,19 @@ def get_doctors_by_filter(
         is_available=is_available,
     )
 
-    return filtered_docs
+    return {
+        "message": "Doctors have been filtered based on the requirements",
+        "total_found": len(filtered_docs),
+        "doctors": filtered_docs,
+    }
 
 
-@app.get("/doctors/search", status_code=status.HTTP_200_OK, responses=responses)
+@app.get(
+    "/doctors/search",
+    status_code=status.HTTP_200_OK,
+    responses=responses,
+    response_model=DoctorSearchResponse,
+)
 def get_doctors_by_search(
     keyword: str = Query(description="Enter Name or Specialization"),
 ):
@@ -124,7 +153,12 @@ def get_doctors_by_search(
     )
 
 
-@app.get("/doctors/sort", status_code=status.HTTP_200_OK, responses=responses)
+@app.get(
+    "/doctors/sort",
+    status_code=status.HTTP_200_OK,
+    responses=responses,
+    response_model=DoctorSearchResponse,
+)
 def get_doctors_by_sort(
     sort_by: Literal["fee", "name", "experience_years"] = Query(
         default="fee", description="Choose sort by:"
@@ -134,10 +168,14 @@ def get_doctors_by_sort(
     ),
 ):
     docs = sorted(doctors, key=lambda doc: doc[sort_by], reverse=(order == "desc"))
-    return docs
+    return {
+        "message": f"The doctors have been sorted by {sort_by} in {order} order",
+        "total_found": len(docs),
+        "doctors": docs,
+    }
 
 
-@app.get("/doctors/page")
+@app.get("/doctors/page", status_code=status.HTTP_200_OK)
 def doctors_pagination(
     page: int = Query(default=1, description="Enter the page number", ge=1),
     limit: int = Query(default=3, description="Enter the page limit", ge=1),
@@ -246,7 +284,9 @@ def get_doctor_by_id(
     )
 
 
-@app.post("/doctors", status_code=status.HTTP_201_CREATED)
+@app.post(
+    "/doctors", response_model=DoctorResponse, status_code=status.HTTP_201_CREATED
+)
 def add_doctor(doctor: Doctor):
     if not doctor:
         raise HTTPException(
@@ -258,7 +298,7 @@ def add_doctor(doctor: Doctor):
 
     doctors.append(doctor_data)
 
-    return doctor
+    return doctor_data
 
 
 @app.put("/doctors/{doctor_id}", status_code=status.HTTP_200_OK, responses=responses)
@@ -322,7 +362,12 @@ def delete_doctor(doctor_id: int = Path(description="Enter the doctor ID", ge=1)
 # Appointments:
 
 
-@app.get("/appointments", status_code=status.HTTP_200_OK, responses=responses)
+@app.get(
+    "/appointments",
+    status_code=status.HTTP_200_OK,
+    responses=responses,
+    response_model=AppointmentResponse,
+)
 def get_appointments():
     if not appointments:
         raise HTTPException(
@@ -332,7 +377,12 @@ def get_appointments():
     return {"total_appointments": len(appointments), "appointments": appointments}
 
 
-@app.post("/appointments", status_code=status.HTTP_201_CREATED, responses=responses)
+@app.post(
+    "/appointments",
+    status_code=status.HTTP_201_CREATED,
+    responses=responses,
+    response_model=AppointmentPostResponse,
+)
 def add_appointment(appointment: AppointmentRequest):
     if not doctors:
         raise HTTPException(
@@ -387,11 +437,16 @@ def add_appointment(appointment: AppointmentRequest):
     }
 
 
-@app.get("/appointments/search", status_code=status.HTTP_200_OK, responses=responses)
+@app.get(
+    "/appointments/search",
+    status_code=status.HTTP_200_OK,
+    responses=responses,
+    response_model=AppointmentGetResponse,
+)
 def get_appointments_by_patient_name(
     patient_name: str = Query(description="Enter the patient name"),
 ):
-    searched_appointments: list[AppointmentResponse] = []
+    searched_appointments: list[Appointment] = []
 
     for appointment in appointments:
         if patient_name.lower() in appointment["patient_name"].lower():
@@ -400,7 +455,7 @@ def get_appointments_by_patient_name(
     if searched_appointments:
         return {
             "message": f"Appointments have been fetched based on the patient name - {patient_name}",
-            "total_found": len(searched_appointments),
+            "total_appointments": len(searched_appointments),
             "appointments": searched_appointments,
         }
 
@@ -410,7 +465,12 @@ def get_appointments_by_patient_name(
     )
 
 
-@app.get("/appointments/sort", status_code=status.HTTP_200_OK, responses=responses)
+@app.get(
+    "/appointments/sort",
+    status_code=status.HTTP_200_OK,
+    responses=responses,
+    response_model=AppointmentGetResponse,
+)
 def get_appointments_by_sort(
     sort_by: Literal["fee", "date"] = Query(
         default="fee", description="Choose sort by:"
@@ -427,19 +487,32 @@ def get_appointments_by_sort(
         key=lambda appointment: appointment[sort_by],
         reverse=(order == "desc"),
     )
-    return sorted_appointments
+    return {
+        "message": f"Appointments has been sorted by {sort_by} in {order} order",
+        "total_appointments": len(sorted_appointments),
+        "appointments": sorted_appointments,
+    }
 
 
-@app.get("/appointment/active", status_code=status.HTTP_200_OK, responses=responses)
+@app.get(
+    "/appointment/active",
+    status_code=status.HTTP_200_OK,
+    responses=responses,
+    response_model=AppointmentGetResponse,
+)
 def get_active_appointments():
-    active_appointments: list[AppointmentResponse] = []
+    active_appointments: list[Appointment] = []
 
     for appointment in appointments:
         if appointment["status"].lower() in {"scheduled", "confirmed"}:
             active_appointments.append(appointment)
 
     if active_appointments:
-        return {"appointments": active_appointments}
+        return {
+            "message": "Active appointments have been fetched",
+            "total_appointments": len(active_appointments),
+            "appointments": active_appointments,
+        }
 
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
@@ -482,7 +555,7 @@ def appointments_pagination(
 def get_appointments_by_doctor_id(
     doctor_id: int = Path(description="Enter the doctor id", ge=1)
 ):
-    appointments_by_doctor: list[AppointmentResponse] = []
+    appointments_by_doctor: list[Appointment] = []
 
     for appointment in appointments:
         if appointment["doctor_id"] == doctor_id:

@@ -1,4 +1,4 @@
-from schemas import DoctorResponse, AppointmentResponse
+from schemas import DoctorResponse, Appointment
 
 doctors: list[DoctorResponse] = [
     {
@@ -52,7 +52,7 @@ doctors: list[DoctorResponse] = [
 ]
 
 
-appointments: list[AppointmentResponse] = [
+appointments: list[Appointment] = [
     {
         "appointment_id": 1,
         "patient_name": "Amit Kumar",
