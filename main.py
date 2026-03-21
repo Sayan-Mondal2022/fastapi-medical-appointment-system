@@ -273,7 +273,7 @@ def get_active_appointments():
     return active_appointments
 
 
-@app.post(
+@app.put(
     "/appointments/{appointment_id}/complete",
     status_code=status.HTTP_200_OK,
     responses=responses,
@@ -302,7 +302,7 @@ def complete_appointment(
     )
 
 
-@app.post(
+@app.put(
     "/appointments/{appointment_id}/confirm",
     status_code=status.HTTP_200_OK,
     responses=responses,
@@ -331,7 +331,7 @@ def confirm_appointment(
     )
 
 
-@app.post(
+@app.put(
     "/appointments/{appointment_id}/cancel",
     status_code=status.HTTP_200_OK,
     responses=responses,
