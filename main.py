@@ -127,9 +127,11 @@ def get_doctors_by_search(
 @app.get("/doctors/sort", status_code=status.HTTP_200_OK, responses=responses)
 def get_doctors_by_sort(
     sort_by: Literal["fee", "name", "experience_years"] = Query(
-        description="Choose sort by:"
+        default="fee", description="Choose sort by:"
     ),
-    order: Literal["asc", "desc"] = Query(description="Choose order for sorting"),
+    order: Literal["asc", "desc"] = Query(
+        default="asc", description="Choose order for sorting"
+    ),
 ):
     docs = sorted(doctors, key=lambda doc: doc[sort_by], reverse=(order == "desc"))
     return docs
@@ -159,6 +161,65 @@ def doctors_pagination(
         "page_no": page,
         "page_limit": limit,
         "doctors": doctors[start:end],
+    }
+
+
+@app.get("/doctors/browse", status_code=status.HTTP_200_OK, responses=responses)
+def browse_doctors(
+    keyword: str = Query(default=None, description="can be a name or specialization"),
+    sort_by: Literal["fee", "name", "experience_years"] = Query(
+        default="fee", description="Choose sort by:"
+    ),
+    order: Literal["asc", "desc"] = Query(
+        default="asc", description="Choose order for sorting"
+    ),
+    page: int = Query(default=1, description="Enter the page number", ge=1),
+    limit: int = Query(default=4, description="Enter the page limit", ge=1),
+):
+    searched_docs: list[DoctorResponse] = doctors
+
+    if keyword:
+        searched_docs = list(
+            filter(
+                lambda doc: (
+                    keyword.lower() in doc["name"].lower()
+                    or keyword.lower() in doc["specialization"].lower()
+                ),
+                searched_docs,
+            )
+        )
+
+    if not searched_docs:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No doctors found for the keyword - {keyword}",
+        )
+
+    searched_docs.sort(key=lambda doc: doc[sort_by], reverse=(order == "desc"))
+
+    total_pages = len(searched_docs) // limit
+
+    if len(searched_docs) % limit:
+        total_pages += 1
+
+    start = (page - 1) * limit
+    end = start + limit
+
+    if page > total_pages:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Page no is more than the total pages",
+        )
+
+    return {
+        "message": f"Doctors have been fetched based on the Keyword - {keyword}",
+        "total_found": len(searched_docs),
+        "total_pages": total_pages,
+        "page_no": page,
+        "page_limit": limit,
+        "sort_by": sort_by,
+        "order": order,
+        "doctors": searched_docs[start:end],
     }
 
 
@@ -351,8 +412,12 @@ def get_appointments_by_patient_name(
 
 @app.get("/appointments/sort", status_code=status.HTTP_200_OK, responses=responses)
 def get_appointments_by_sort(
-    sort_by: Literal["fee", "date"] = Query(description="Choose sort by:"),
-    order: Literal["asc", "desc"] = Query(description="Choose order for sorting"),
+    sort_by: Literal["fee", "date"] = Query(
+        default="fee", description="Choose sort by:"
+    ),
+    order: Literal["asc", "desc"] = Query(
+        default="asc", description="Choose order for sorting"
+    ),
 ):
     if sort_by == "fee":
         sort_by = "final_fee"
