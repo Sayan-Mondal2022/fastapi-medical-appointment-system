@@ -98,6 +98,43 @@ def get_doctors_by_filter(
     return filtered_docs
 
 
+@app.get("/doctors/search", status_code=status.HTTP_200_OK, responses=responses)
+def get_doctors_by_search(
+    keyword: str = Query(description="Enter Name or Specialization"),
+):
+    searched_docs: list[DoctorResponse] = []
+
+    for doc in doctors:
+        if (
+            keyword.lower() in doc["name"].lower()
+            or keyword.lower() in doc["specialization"].lower()
+        ):
+            searched_docs.append(doc)
+
+    if searched_docs:
+        return {
+            "message": f"Doctors have been fetched based on the Keyword - {keyword}",
+            "total_found": len(searched_docs),
+            "doctors": searched_docs,
+        }
+
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"No doctors found for the keyword - {keyword}",
+    )
+
+
+@app.get("/doctors/sort", status_code=status.HTTP_200_OK, responses=responses)
+def get_doctors_by_sort(
+    sort_by: Literal["fee", "name", "experience_years"] = Query(
+        description="Choose sort by:"
+    ),
+    order: Literal["asc", "desc"] = Query(description="Choose order for sorting"),
+):
+    docs = sorted(doctors, key=lambda doc: doc[sort_by], reverse=(order == "desc"))
+    return docs
+
+
 @app.get(
     "/doctors/{doctor_id}",
     status_code=status.HTTP_200_OK,
@@ -260,6 +297,45 @@ def add_appointment(appointment: AppointmentRequest):
         "message": "Your appointment has been scheduled",
         "appointment": appointment_data,
     }
+
+
+@app.get("/appointments/search", status_code=status.HTTP_200_OK, responses=responses)
+def get_appointments_by_patient_name(
+    patient_name: str = Query(description="Enter the patient name"),
+):
+    searched_appointments: list[AppointmentResponse] = []
+
+    for appointment in appointments:
+        if patient_name.lower() in appointment["patient_name"].lower():
+            searched_appointments.append(appointment)
+
+    if searched_appointments:
+        return {
+            "message": f"Appointments have been fetched based on the patient name - {patient_name}",
+            "total_found": len(searched_appointments),
+            "doctors": searched_appointments,
+        }
+
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"No appointments found for the patient name - {patient_name}",
+    )
+
+
+@app.get("/appointments/sort", status_code=status.HTTP_200_OK, responses=responses)
+def get_appointments_by_sort(
+    sort_by: Literal["fee", "date"] = Query(description="Choose sort by:"),
+    order: Literal["asc", "desc"] = Query(description="Choose order for sorting"),
+):
+    if sort_by == "fee":
+        sort_by = "final_fee"
+
+    sorted_appointments = sorted(
+        appointments,
+        key=lambda appointment: appointment[sort_by],
+        reverse=(order == "desc"),
+    )
+    return sorted_appointments
 
 
 @app.get("/appointment/active", status_code=status.HTTP_200_OK, responses=responses)
