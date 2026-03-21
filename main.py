@@ -135,6 +135,33 @@ def get_doctors_by_sort(
     return docs
 
 
+@app.get("/doctors/page")
+def doctors_pagination(
+    page: int = Query(default=1, description="Enter the page number", ge=1),
+    limit: int = Query(default=3, description="Enter the page limit", ge=1),
+):
+    total_pages = len(doctors) // limit
+
+    if len(doctors) % limit:
+        total_pages += 1
+
+    start = (page - 1) * limit
+    end = start + limit
+
+    if page > total_pages:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Page no is more than the total pages",
+        )
+
+    return {
+        "total_pages": total_pages,
+        "page_no": page,
+        "page_limit": limit,
+        "doctors": doctors[start:end],
+    }
+
+
 @app.get(
     "/doctors/{doctor_id}",
     status_code=status.HTTP_200_OK,
@@ -313,7 +340,7 @@ def get_appointments_by_patient_name(
         return {
             "message": f"Appointments have been fetched based on the patient name - {patient_name}",
             "total_found": len(searched_appointments),
-            "doctors": searched_appointments,
+            "appointments": searched_appointments,
         }
 
     raise HTTPException(
@@ -353,6 +380,33 @@ def get_active_appointments():
         status_code=status.HTTP_404_NOT_FOUND,
         detail=f"No active appointments found",
     )
+
+
+@app.get("/appointments/page")
+def appointments_pagination(
+    page: int = Query(default=1, description="Enter the page number", ge=1),
+    limit: int = Query(default=3, description="Enter the page limit", ge=1),
+):
+    total_pages = len(appointments) // limit
+
+    if len(appointments) % limit:
+        total_pages += 1
+
+    start = (page - 1) * limit
+    end = start + limit
+
+    if page > total_pages:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Page no is more than the total pages",
+        )
+
+    return {
+        "total_pages": total_pages,
+        "page_no": page,
+        "page_limit": limit,
+        "appointments": appointments[start:end],
+    }
 
 
 @app.get(
