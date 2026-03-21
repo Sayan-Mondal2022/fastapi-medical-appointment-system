@@ -25,6 +25,7 @@ class AppointmentRequest(BaseModel):
 class AppointmentResponse(BaseModel):
     appointment_id: int
     patient_name: str
+    doctor_id: int
     doctor_name: str
     date: str
     type: str

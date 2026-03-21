@@ -1,4 +1,4 @@
-from schemas import DoctorResponse
+from schemas import DoctorResponse, AppointmentResponse
 
 
 def find_doctor(doctors: list[DoctorResponse], doctor_id: int) -> dict:
@@ -56,3 +56,14 @@ def filter_doctors_logic(
         )
 
     return filtered_doctors
+
+
+def check_appointments(doctor_id: int, appointments: list[AppointmentResponse]) -> bool:
+    for appointment in appointments:
+        if (
+            appointment["doctor_id"] == doctor_id
+            and appointment["status"].lower() == "scheduled"
+        ):
+            return True
+
+    return False

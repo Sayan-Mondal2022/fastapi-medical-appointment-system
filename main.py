@@ -1,7 +1,12 @@
 from fastapi import FastAPI, HTTPException, status, Query, Path
 from schemas import Doctor, DoctorResponse, AppointmentRequest, AppointmentResponse
 from responses import responses
-from utilities import find_doctor, calculate_fees, filter_doctors_logic
+from utilities import (
+    find_doctor,
+    calculate_fees,
+    filter_doctors_logic,
+    check_appointments,
+)
 from data import doctors, appointments
 from typing import Literal
 
@@ -168,6 +173,27 @@ def update_doctor_info(
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No doctor found")
 
 
+@app.delete("/doctors/{doctor_id}", status_code=status.HTTP_200_OK, responses=responses)
+def delete_doctor(doctor_id: int = Path(description="Enter the doctor ID", ge=1)):
+    if not doctors:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="No doctor found"
+        )
+
+    for doctor in doctors:
+        if doctor["id"] == doctor_id:
+            if check_appointments(doctor_id, appointments):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Can't delete a doctor with active appointments",
+                )
+            doctors.remove(doctor)
+
+            return {"message": "Doctor data has been deleted"}
+
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No doctor found")
+
+
 # Appointments:
 
 
@@ -217,6 +243,7 @@ def add_appointment(appointment: AppointmentRequest):
     appointment_data = {
         "appointment_id": len(appointments) + 1,
         "patient_name": appointment.patient_name,
+        "doctor_id": appointment.doctor_id,
         "doctor_name": doctor["name"],
         "date": appointment.date,
         "type": appointment.appointment_type.strip(),
