@@ -1,8 +1,9 @@
 from fastapi import FastAPI, HTTPException, status, Query, Path
 from schemas import Doctor, DoctorResponse, AppointmentRequest, AppointmentResponse
 from responses import responses
-from utilities import find_doctor, calculate_fees
+from utilities import find_doctor, calculate_fees, filter_doctors_logic
 from data import doctors, appointments
+from typing import Literal
 
 app = FastAPI()
 
@@ -65,13 +66,42 @@ def get_doctors_summary():
     }
 
 
+@app.get("/doctors/filter", status_code=status.HTTP_200_OK, responses=responses)
+def get_doctors_by_filter(
+    specialization: (
+        Literal["Cardiologist", "Dermatologist", "Pediatrician", "General"] | None
+    ) = Query(
+        default=None,
+        description="Filter by specialization",
+    ),
+    max_fee: int | None = Query(
+        default=None, description="Enter the maximum consultation fees", ge=0
+    ),
+    min_experience: int | None = Query(
+        default=None, description="Enter the minimum years of experience", ge=0
+    ),
+    is_available: bool | None = Query(default=None, description="Enter True or False"),
+):
+    filtered_docs = filter_doctors_logic(
+        doctors=doctors,
+        specialization=specialization,
+        max_fee=max_fee,
+        min_experience=min_experience,
+        is_available=is_available,
+    )
+
+    return filtered_docs
+
+
 @app.get(
     "/doctors/{doctor_id}",
     status_code=status.HTTP_200_OK,
     response_model=Doctor,
     responses=responses,
 )
-def get_doctor_by_id(doctor_id: int = Path(..., ge=1)):
+def get_doctor_by_id(
+    doctor_id: int = Path(..., ge=1),
+):
     if not doctors:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Doctor not found"
@@ -101,6 +131,43 @@ def add_doctor(doctor: Doctor):
     return doctor
 
 
+@app.put("/doctors/{doctor_id}", status_code=status.HTTP_200_OK, responses=responses)
+def update_doctor_info(
+    doctor_id: int = Path(description="Enter the doctor Id", ge=1),
+    fee: int | None = Query(
+        default=None, description="Enter the updated consultation fees", ge=0
+    ),
+    is_available: bool | None = Query(
+        default=None, description="Update the availability of the doctor"
+    ),
+):
+    if not doctors:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="No doctor found"
+        )
+    update = False
+    for doctor in doctors:
+        if doctor["id"] == doctor_id:
+            if fee:
+                update = True
+                doctor["fee"] = fee
+
+            if is_available is not None:
+                update = True
+                doctor["is_available"] = is_available
+
+            return {
+                "message": (
+                    "Doctor details have been updated"
+                    if update
+                    else "Doctor details found"
+                ),
+                "doctor": doctor,
+            }
+
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No doctor found")
+
+
 # Appointments:
 
 
@@ -111,7 +178,7 @@ def get_appointments():
             status_code=status.HTTP_404_NOT_FOUND, detail="No Appointments Found"
         )
 
-    return {"Total Appointments": len(appointments), "Appointments": appointments}
+    return {"total_appointments": len(appointments), "appointments": appointments}
 
 
 @app.post("/appointments", status_code=status.HTTP_201_CREATED, responses=responses)
@@ -153,7 +220,10 @@ def add_appointment(appointment: AppointmentRequest):
         "doctor_name": doctor["name"],
         "date": appointment.date,
         "type": appointment.appointment_type.strip(),
-        "fees": fees,
+        "senior_citizen": appointment.senior_citizen,
+        "base_fee": fees,
+        "discount": fees * 0.15 if appointment.senior_citizen else 0,
+        "final_fee": fees - (fees * 0.15 if appointment.senior_citizen else 0),
         "status": "scheduled",
     }
 

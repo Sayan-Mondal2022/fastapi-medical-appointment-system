@@ -19,6 +19,7 @@ class AppointmentRequest(BaseModel):
     date: str = Field(min_length=8, max_length=10)
     reason: str = Field(min_length=5, max_length=500)
     appointment_type: str = Field(default="In-person")
+    senior_citizen: bool = False
 
 
 class AppointmentResponse(BaseModel):
@@ -27,5 +28,8 @@ class AppointmentResponse(BaseModel):
     doctor_name: str
     date: str
     type: str
-    fees: float
+    senior_citizen: bool
+    base_fee: float
+    discount: float
+    final_fee: float
     status: str = "scheduled"
