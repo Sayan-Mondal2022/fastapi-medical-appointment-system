@@ -270,7 +270,39 @@ def get_active_appointments():
         if appointment["status"].lower() in {"scheduled", "confirmed"}:
             active_appointments.append(appointment)
 
-    return active_appointments
+    if active_appointments:
+        return {"appointments": active_appointments}
+
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"No active appointments found",
+    )
+
+
+@app.get(
+    "/appointments/by-doctor/{doctor_id}",
+    status_code=status.HTTP_200_OK,
+    responses=responses,
+)
+def get_appointments_by_doctor_id(
+    doctor_id: int = Path(description="Enter the doctor id", ge=1)
+):
+    appointments_by_doctor: list[AppointmentResponse] = []
+
+    for appointment in appointments:
+        if appointment["doctor_id"] == doctor_id:
+            appointments_by_doctor.append(appointment)
+
+    if appointments_by_doctor:
+        return {
+            "message": f"Appointments for doctor id-{doctor_id}",
+            "appointments": appointments_by_doctor,
+        }
+
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"No appointments found for doctor id-{doctor_id}",
+    )
 
 
 @app.put(
