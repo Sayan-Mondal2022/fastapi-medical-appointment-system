@@ -1,6 +1,7 @@
 from schemas import DoctorResponse, AppointmentResponse
 
 
+# Function to find a doctor by ID from the list of doctors
 def find_doctor(doctors: list[DoctorResponse], doctor_id: int) -> dict:
     for doctor in doctors:
         if doctor["id"] == doctor_id:
@@ -9,6 +10,7 @@ def find_doctor(doctors: list[DoctorResponse], doctor_id: int) -> dict:
     return {}
 
 
+# Function to calculate the final consultation fee based on the appointment type
 def calculate_fees(base_fee: int, appointment_type: str) -> float:
     if appointment_type.lower() == "video":
         return base_fee + (base_fee * 0.8)
@@ -20,6 +22,7 @@ def calculate_fees(base_fee: int, appointment_type: str) -> float:
         return base_fee + (base_fee * 1.5)
 
 
+# Function to filter the doctors based on the keywords.
 def filter_doctors_logic(
     doctors: list[DoctorResponse], **kwargs
 ) -> list[DoctorResponse]:

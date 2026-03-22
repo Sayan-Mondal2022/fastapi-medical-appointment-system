@@ -1,12 +1,23 @@
 from pydantic import BaseModel, Field
 
 
+# Doctor Schema for representing doctor information
 class Doctor(BaseModel):
     name: str = Field(min_length=2, max_length=50)
     specialization: str = Field(min_length=2, max_length=50)
     fee: int = Field(default=500, gt=0)
     experience_years: int = Field(ge=0)
     is_available: bool = Field(default=True)
+
+
+# Appointment Request Schema for creating new appointments
+class AppointmentRequest(BaseModel):
+    patient_name: str = Field(min_length=2, max_length=50)
+    doctor_id: int = Field(gt=0)
+    date: str = Field(min_length=8, max_length=10)
+    reason: str = Field(min_length=5, max_length=500)
+    appointment_type: str = Field(default="In-person")
+    senior_citizen: bool = False
 
 
 class DoctorResponse(Doctor):
@@ -25,15 +36,6 @@ class DoctorSummaryResponse(BaseModel):
     most_experienced: str
     cheapest_consultation_fee: str
     specialization_count: dict
-
-
-class AppointmentRequest(BaseModel):
-    patient_name: str = Field(min_length=2, max_length=50)
-    doctor_id: int = Field(gt=0)
-    date: str = Field(min_length=8, max_length=10)
-    reason: str = Field(min_length=5, max_length=500)
-    appointment_type: str = Field(default="In-person")
-    senior_citizen: bool = False
 
 
 class Appointment(BaseModel):
